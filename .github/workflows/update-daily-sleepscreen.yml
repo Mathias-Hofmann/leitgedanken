@@ -1,0 +1,37 @@
+name: Update Daily Leitgedanke
+
+on:
+  schedule:
+    # Läuft täglich um 00:05 Uhr UTC (01:05 Uhr MEZ / 02:05 Uhr MESZ)
+    - cron: '5 0 * * *'
+  workflow_dispatch: # Erlaubt dir einen manuellen Test-Start per Klick
+
+permissions:
+  contents: write
+
+jobs:
+  update-today:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Aktuelles Datum (Berlin) ermitteln und Datei kopieren
+        run: |
+          TODAY=$(TZ="Europe/Berlin" date +"%m-%d")
+          echo "Suche Leitgedanken für Datum: ${TODAY}.bmp"
+          if [ -f "${TODAY}.bmp" ]; then
+            cp "${TODAY}.bmp" today.bmp
+            echo "Erfolgreich kopiert nach today.bmp"
+          else
+            echo "Fehler: ${TODAY}.bmp nicht gefunden!"
+            exit 1
+          fi
+
+      - name: today.bmp committen und pushen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add today.bmp
+          git diff --staged --quiet || git commit -m "Update today.bmp for $(TZ="Europe/Berlin" date +"%m-%d")"
+          git push
